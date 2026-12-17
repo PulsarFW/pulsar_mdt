@@ -34,11 +34,17 @@ function trimLog(log: DispatchLogEntry[]): DispatchLogEntry[] {
 	return log.length > 200 ? log.slice(log.length - 200) : log;
 }
 
+// how long a new alert pops up on screen (it stays in the alerts panel afterwards)
+const ALERT_ON_SCREEN_MS = 12000;
+
 function addAlert(alert: DispatchAlert, viaMirror = false) {
 	const now = Date.now();
 	const normalized: DispatchAlert = { ...alert, attached: arr(alert.attached), onScreen: true, time: alert.time ?? now, viaMirror };
 	alertsState.alerts = [...alertsState.alerts.filter((a) => a.time >= now - 1800000 || a.attached.length > 0), normalized];
 	Nui.receiveAlert(normalized);
+	setTimeout(() => {
+		alertsState.alerts = alertsState.alerts.map((a) => (a.id === normalized.id ? { ...a, onScreen: false } : a));
+	}, ALERT_ON_SCREEN_MS);
 }
 
 function applyAlertUnitsUpdate(id: string, units: (string | number)[]) {
